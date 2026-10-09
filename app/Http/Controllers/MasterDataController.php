@@ -4,15 +4,18 @@ namespace App\Http\Controllers;
 
 use App\Models\Material;
 use App\Models\Service;
+use App\Models\ServiceMaterial;
+use App\Services\InventoryLedger;
 use App\Services\RupiahInput;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class MasterDataController extends Controller
 {
-    public const UNITS = ['pcs' => 'Pcs', 'lembar' => 'Lembar', 'm' => 'Meter panjang', 'm2' => 'Meter persegi (m²)', 'roll' => 'Roll', 'kg' => 'Kilogram'];
+    public const UNITS = ['pcs' => 'Pcs', 'lembar' => 'Lembar', 'm' => 'Meter panjang', 'm2' => 'Meter persegi (m²)', 'roll' => 'Roll', 'kg' => 'Kilogram', 'buku' => 'Buku'];
 
     private function definition(Request $request): array
     {
@@ -58,6 +61,15 @@ class MasterDataController extends Controller
             $rules['base_price'] = ['nullable', 'numeric', 'min:0', 'max:999999999999.99', 'decimal:0,2'];
         }
 
+        if ($meta['key'] === 'materials') {
+            if ($request->has('minimum_stock')) {
+                $request->merge(['minimum_stock' => InventoryLedger::amount($request->input('minimum_stock'), 'minimum_stock')]);
+            }
+            $rules['minimum_stock'] = ['sometimes', 'required', 'numeric', 'min:0', 'max:9999999999.9999', 'decimal:0,4'];
+            $rules['category'] = ['sometimes', 'required', 'string', 'max:50'];
+            $rules['location'] = ['nullable', 'string', 'max:150'];
+        }
+
         return $request->validate($rules, ['code.unique' => 'Kode sudah digunakan. Pilih kode lain.'], ['code' => 'kode', 'name' => 'nama', 'unit' => 'satuan', 'base_price' => 'harga acuan', 'description' => 'keterangan', 'is_active' => 'status']);
     }
 
@@ -101,7 +113,14 @@ class MasterDataController extends Controller
         $oldPath = $record->image_path;
         $path = $this->saveImage($request, $meta, $data);
         try {
-            $record->update($data);
+            DB::transaction(function () use ($record, $data, $meta) {
+                $locked = $meta['class']::whereKey($record->id)->lockForUpdate()->firstOrFail();
+                $hasHistory = $meta['key'] === 'materials' ? ($locked->movements()->exists() || ServiceMaterial::where('material_id', $locked->id)->exists()) : ServiceMaterial::where('service_id', $locked->id)->exists();
+                if ($data['unit'] !== $locked->unit && $hasHistory) {
+                    throw ValidationException::withMessages(['unit' => 'Satuan telah dipakai pada stok/acuan bahan dan tidak dapat diubah. Buat bahan/layanan baru untuk satuan berbeda.']);
+                }
+                $locked->update($data);
+            });
         } catch (\Throwable $error) {
             if ($path) {
                 Storage::disk('public')->delete($path);

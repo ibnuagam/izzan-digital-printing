@@ -73,3 +73,17 @@ document.querySelectorAll('[data-rupiah]').forEach(input=>{
  const preview=document.createElement('p');preview.className='rupiah-preview';preview.id=input.id+'-preview';preview.setAttribute('aria-live','polite');input.insertAdjacentElement('afterend',preview);input.setAttribute('aria-describedby',[input.getAttribute('aria-describedby'),preview.id].filter(Boolean).join(' '));
  const update=()=>{const value=rupiahValue(input.value);const invalid=input.value.trim()!==''&&value===null;input.setCustomValidity(invalid?'Gunakan 250000, 250.000, atau 250.000,00. Maksimal dua angka desimal.':'');preview.classList.toggle('invalid',invalid);preview.textContent=invalid?'Format belum valid. Contoh Rp250.000: 250000 atau 250.000,00.':value===null?'':new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',minimumFractionDigits:2}).format(Number(value));};input.addEventListener('input',update);update();
 });
+
+(() => {
+ const sidebar=document.querySelector('[data-notification-feed]');if(!sidebar)return;
+ let busy=false;
+ window.refreshSidebarNotifications=async()=>{
+  if(busy||document.hidden)return;busy=true;
+  try{const response=await fetch(sidebar.dataset.notificationFeed,{headers:{Accept:'application/json'},credentials:'same-origin',cache:'no-store'});if(!response.ok)return;const counts=await response.json();document.querySelectorAll('[data-notification-badge]').forEach(badge=>{const count=Number(counts[badge.dataset.notificationBadge]||0);badge.textContent=count>99?'99+':String(count);badge.hidden=count===0;badge.setAttribute('aria-label',count+' '+(badge.dataset.notificationBadge==='chat'?'pesan belum dibaca':'pemberitahuan pembayaran baru'));});}catch{}finally{busy=false;}
+ };
+ setInterval(window.refreshSidebarNotifications,8000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)window.refreshSidebarNotifications();});
+})();
+
+const usageOrder=document.getElementById('usage-order');
+usageOrder?.addEventListener('change',()=>{document.getElementById('usage-estimate').textContent='Acuan: '+(usageOrder.selectedOptions[0]?.dataset.estimate||'Pilih pesanan produksi.')+' · Belum termasuk bahan terbuang; isi jumlah aktual.';});

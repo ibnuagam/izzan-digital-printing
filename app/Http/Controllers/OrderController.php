@@ -6,6 +6,7 @@ use App\Models\Order;
 use App\Models\Service;
 use App\Services\PaymentTotals;
 use App\Services\RupiahInput;
+use App\Services\SidebarNotifications;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -109,7 +110,10 @@ class OrderController extends Controller
     {
         $this->authorizeOrder($order);
 
-        return view('orders.show', ['order' => $order->load('user', 'events.user', 'payments.reviewer'), 'statuses' => Order::STATUSES, 'totals' => PaymentTotals::forOrder($order)]);
+        $order->load('user', 'events.user', 'payments.reviewer');
+        SidebarNotifications::seePayments(auth()->user(), $order->payments->modelKeys());
+
+        return view('orders.show', ['order' => $order, 'statuses' => Order::STATUSES, 'totals' => PaymentTotals::forOrder($order)]);
     }
 
     public function receipt(Order $order)

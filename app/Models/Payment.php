@@ -13,7 +13,7 @@ class Payment extends Model
 
     protected function casts(): array
     {
-        return ['amount' => 'decimal:2', 'paid_on' => 'date', 'reviewed_at' => 'datetime'];
+        return ['amount' => 'decimal:2', 'paid_on' => 'date', 'reviewed_at' => 'datetime', 'admin_seen_at' => 'datetime', 'customer_seen_at' => 'datetime'];
     }
 
     public function order(): BelongsTo

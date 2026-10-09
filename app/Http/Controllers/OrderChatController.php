@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Order;
 use App\Models\OrderMessage;
+use App\Services\SidebarNotifications;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -18,7 +19,7 @@ class OrderChatController extends Controller
     public function index(Request $request)
     {
         $data = $request->validate(['q' => ['nullable', 'string', 'max:150']]);
-        $query = Order::with('user', 'latestMessage.user')->withMax('messages', 'id');
+        $query = Order::withCount(['messages as unread_messages_count' => fn ($q) => $q->whereNull('read_at')->where('sender_role', $request->user()->role === 'admin' ? 'pelanggan' : 'admin')])->with('user', 'latestMessage.user')->withMax('messages', 'id');
         if ($request->user()->role === 'pelanggan') {
             $query->where('user_id', $request->user()->id);
         }
@@ -37,6 +38,10 @@ class OrderChatController extends Controller
         $request->validate(['page' => ['nullable', 'integer', 'min:1', 'max:100000']]);
         $messages = $order->messages()->with('user')->orderByDesc('id')->paginate(50);
 
+        if ($messages->currentPage() === 1) {
+            SidebarNotifications::readChat($request->user(), $order, $messages->first()?->id ?? 0);
+        }
+
         return view('chat.show', ['order' => $order->load('user'), 'messages' => $messages]);
     }
 
@@ -46,6 +51,16 @@ class OrderChatController extends Controller
         $messages = $order->messages()->with('user')->orderByDesc('id')->paginate(50, ['*'], 'page', 1);
 
         return response()->json(['html' => view('chat.messages', ['messages' => $messages])->render(), 'latest_id' => $messages->first()?->id ?? 0])->header('Cache-Control', 'no-store, private');
+    }
+
+    public function read(Request $request, Order $order)
+    {
+        $this->authorizeOrder($order);
+        $data = $request->validate(['through' => ['required', 'integer', 'min:0']]);
+        $latest = $order->messages()->max('id') ?? 0;
+        SidebarNotifications::readChat($request->user(), $order, min($data['through'], $latest));
+
+        return response()->noContent();
     }
 
     public function store(Request $request, Order $order)

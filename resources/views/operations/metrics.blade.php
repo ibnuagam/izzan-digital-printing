@@ -1,0 +1,3 @@
+<div class="metrics-grid">
+@foreach([['orders','Pesanan masuk',$report['orders'],'Tanggal pesanan dalam periode'],['wallet','Nilai pesanan disetujui','Rp '.number_format((float)$report['accepted'],2,',','.'),'Harga final pesanan periode ini'],['wallet','Pembayaran diterima','Rp '.number_format((float)$report['receipts'],2,',','.'),'Tanggal verifikasi dalam periode'],['wallet','Sisa tagihan','Rp '.number_format((float)$report['outstanding'],2,',','.'),$report['outstanding_count'].' pesanan periode ini belum lunas']] as [$icon,$label,$value,$hint])<section class="metric-card"><div class="metric-header"><span>{{ $label }}</span><x-icon :name="$icon"/></div><strong class="metric-value financial-value">{{ $value }}</strong><p>{{ $hint }}</p></section>
+@endforeach</div>

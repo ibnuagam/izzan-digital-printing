@@ -6,6 +6,7 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Services\PaymentTotals;
 use App\Services\RupiahInput;
+use App\Services\SidebarNotifications;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -33,7 +34,10 @@ class PaymentController extends Controller
             $query->whereHas('order', fn ($o) => $o->where('number', 'like', '%'.$q.'%'));
         }
 
-        return view('payments.index', ['payments' => $query->latest('id')->paginate(10)->withQueryString()]);
+        $payments = $query->latest('id')->paginate(10)->withQueryString();
+        SidebarNotifications::seePayments($request->user(), $payments->getCollection()->modelKeys());
+
+        return view('payments.index', ['payments' => $payments]);
     }
 
     public function store(Request $request, Order $order)
@@ -78,6 +82,8 @@ class PaymentController extends Controller
     {
         $this->authorizeOrder($payment->order);
         abort_unless(Storage::disk('local')->exists($payment->proof_path), 404);
+
+        SidebarNotifications::seePayments(auth()->user(), [$payment->id]);
 
         return Storage::disk('local')->download($payment->proof_path, $payment->order->number.'-bukti-'.$payment->id.'.'.pathinfo($payment->proof_path, PATHINFO_EXTENSION));
     }

@@ -28,6 +28,11 @@ class Order extends Model
         return $this->belongsTo(Service::class);
     }
 
+    public function stockMovements()
+    {
+        return $this->hasMany(StockMovement::class);
+    }
+
     public function notifications(): HasMany
     {
         return $this->hasMany(OrderNotification::class)->orderByDesc('id');

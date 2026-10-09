@@ -2,12 +2,15 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CatalogController;
+use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\MasterDataController;
+use App\Http\Controllers\OperationalReportController;
 use App\Http\Controllers\OrderChatController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\OrderNotificationController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\RegistrationController;
+use App\Services\SidebarNotifications;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => redirect()->route('login'));
@@ -62,8 +65,29 @@ Route::middleware('auth')->group(function () {
         Route::middleware('role:'.$chatRole)->prefix($chatRole.'/chat')->name($chatRole.'.chat.')->group(function () {
             Route::get('/', [OrderChatController::class, 'index'])->name('index');
             Route::get('/{order}', [OrderChatController::class, 'show'])->name('show');
+            Route::post('/{order}/read', [OrderChatController::class, 'read'])->name('read');
             Route::get('/{order}/feed', [OrderChatController::class, 'feed'])->name('feed');
             Route::post('/{order}', [OrderChatController::class, 'store'])->middleware('throttle:30,1')->name('store');
+        });
+    }
+    foreach (['admin', 'manajer'] as $stockRole) {
+        Route::middleware('role:'.$stockRole)->prefix($stockRole.'/inventory')->name($stockRole.'.inventory.')->group(function () {
+            Route::get('/', [InventoryController::class, 'index'])->name('index');
+            Route::get('/{material}', [InventoryController::class, 'show'])->name('show');
+        });
+    }
+    Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
+        Route::post('/inventory/{material}', [InventoryController::class, 'store'])->name('inventory.store');
+        Route::post('/stock-movements/{movement}/reverse', [InventoryController::class, 'reverse'])->name('inventory.reverse');
+        Route::post('/inventory/{material}/usage', [InventoryController::class, 'usage'])->name('inventory.usage');
+        Route::post('/services/{service}/materials/{recipe}/status', [InventoryController::class, 'recipeStatus'])->name('services.materials.status');
+        Route::post('/services/{service}/materials', [InventoryController::class, 'recipe'])->name('services.materials');
+    });
+    Route::get('/notifications/counts', fn () => response()->json(SidebarNotifications::counts(request()->user()))->header('Cache-Control', 'no-store, private'))->middleware('role:admin,pelanggan')->name('notifications.counts');
+    foreach (['admin', 'manajer'] as $reportRole) {
+        Route::middleware('role:'.$reportRole)->prefix($reportRole.'/reports')->name($reportRole.'.reports.')->group(function () {
+            Route::get('/', [OperationalReportController::class, 'index'])->name('index');
+            Route::get('/print', [OperationalReportController::class, 'print'])->name('print');
         });
     }
     Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');
@@ -74,7 +98,17 @@ Route::middleware('auth')->group(function () {
         return redirect()->route($role.'.dashboard');
     })->name('dashboard');
     foreach (['admin', 'manajer', 'pelanggan'] as $role) {
-        Route::get('/'.$role.'/dashboard', fn () => view('dashboard', ['role' => request()->user()->role]))
+        Route::get('/'.$role.'/dashboard', $role === 'pelanggan' ? fn () => view('dashboard', ['role' => 'pelanggan']) : [OperationalReportController::class, 'dashboard'])
             ->middleware('role:'.$role)->name($role.'.dashboard');
     }
+});
+
+Route::middleware(['auth'])->group(function () {
+ foreach (['admin','manajer'] as $role) {
+  Route::get('/'.$role.'/analysis', [\App\Http\Controllers\AnalysisController::class,'index'])->middleware('role:'.$role)->name($role.'.analysis.index');
+  Route::get('/'.$role.'/analysis/{analysis}/export', [\App\Http\Controllers\AnalysisController::class,'export'])->whereNumber('analysis')->middleware('role:'.$role)->name($role.'.analysis.export');
+  Route::get('/'.$role.'/analysis/{analysis}', [\App\Http\Controllers\AnalysisController::class,'show'])->whereNumber('analysis')->middleware('role:'.$role)->name($role.'.analysis.show');
+ }
+ Route::get('/admin/analysis/template/csv', [\App\Http\Controllers\AnalysisController::class,'template'])->middleware('role:admin')->name('admin.analysis.template');
+ Route::post('/admin/analysis', [\App\Http\Controllers\AnalysisController::class,'store'])->middleware(['role:admin','throttle:6,1'])->name('admin.analysis.store');
 });

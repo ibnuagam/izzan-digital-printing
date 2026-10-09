@@ -2,6 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+@auth<meta name="csrf-token" content="{{ csrf_token() }}">@endauth
 <meta name="theme-color" content="#123c3e"><title>@yield('title', 'Dashboard | Izzan Digital Printing')</title>
 <link rel="stylesheet" href="{{ asset('css/izzan.css') }}">
 <script src="{{ asset('js/izzan.js') }}" defer></script>
@@ -11,20 +12,21 @@
 @auth
 @php
 $role = auth()->user()->role;
+$notificationCounts=\App\Services\SidebarNotifications::counts(auth()->user());
 $planned = match($role) {
-    'admin' => [['orders','Pesanan'],['print','Layanan'],['box','Bahan'],['wallet','Pembayaran'],['chat','Chat pesanan'],['users','Pengguna'],['chart','Analisis K-Means']],
-    'manajer' => [['chart','Analisis pemesanan'],['box','Kebutuhan bahan'],['orders','Laporan']],
+    'admin' => [['orders','Pesanan'],['print','Layanan'],['box','Bahan'],['box','Stok bahan'],['wallet','Pembayaran'],['chat','Chat pesanan'],['orders','Laporan'],['users','Pengguna'],['chart','Analisis K-Means']],
+    'manajer' => [['chart','Analisis K-Means'],['box','Stok bahan'],['orders','Laporan']],
     default => [['print','Katalog layanan'],['orders','Pesanan saya'],['wallet','Pembayaran'],['chat','Chat pesanan']],
 };
 @endphp
-<aside class="sidebar" id="sidebar">
+<aside class="sidebar" id="sidebar" @if(in_array($role,['admin','pelanggan'])) data-notification-feed="{{ route('notifications.counts') }}" @endif>
 <a class="brand" href="{{ route('dashboard') }}"><span class="brand-mark"><x-icon name="print"/></span><span>IZZAN<span class="brand-caption">DIGITAL PRINTING</span></span></a>
 <div class="workspace-label">RUANG KERJA {{ strtoupper($role) }}</div>
 <nav aria-label="Navigasi utama"><a class="nav-item {{ request()->routeIs('*.dashboard') ? 'active' : '' }}" href="{{ route('dashboard') }}" @if(request()->routeIs('*.dashboard')) aria-current="page" @endif><x-icon/>Dashboard</a>
 <div class="nav-heading">MENU APLIKASI</div>
 @foreach($planned as [$icon, $label])
-@php $target = match(true) { in_array($role,['admin','pelanggan']) && $label==='Chat pesanan' => $role.'.chat.index', $role==='admin' && $label==='Pembayaran' => 'admin.payments.index', $role==='pelanggan' && $label==='Pembayaran' => 'pelanggan.payments.index', $role==='admin' && $label==='Pesanan' => 'admin.orders.index', $role==='pelanggan' && $label==='Pesanan saya' => 'pelanggan.orders.index', $role==='admin' && $label==='Layanan' => 'admin.services.index', $role==='admin' && $label==='Bahan' => 'admin.materials.index', $role==='pelanggan' && $label==='Katalog layanan' => 'pelanggan.catalog', default => null }; @endphp
-@if($target)<a class="nav-item {{ request()->routeIs(str_replace('.index','.*',$target)) ? 'active' : '' }}" href="{{ route($target) }}" @if(request()->routeIs(str_replace('.index','.*',$target))) aria-current="page" @endif><x-icon :name="$icon"/><span>{{ $label }}</span></a>
+@php $target = match(true) { in_array($role,['admin','manajer']) && $label==='Analisis K-Means' => $role.'.analysis.index', in_array($role,['admin','manajer']) && $label==='Laporan' => $role.'.reports.index', in_array($role,['admin','manajer']) && $label==='Stok bahan' => $role.'.inventory.index', in_array($role,['admin','pelanggan']) && $label==='Chat pesanan' => $role.'.chat.index', $role==='admin' && $label==='Pembayaran' => 'admin.payments.index', $role==='pelanggan' && $label==='Pembayaran' => 'pelanggan.payments.index', $role==='admin' && $label==='Pesanan' => 'admin.orders.index', $role==='pelanggan' && $label==='Pesanan saya' => 'pelanggan.orders.index', $role==='admin' && $label==='Layanan' => 'admin.services.index', $role==='admin' && $label==='Bahan' => 'admin.materials.index', $role==='pelanggan' && $label==='Katalog layanan' => 'pelanggan.catalog', default => null }; @endphp
+@if($target)<a class="nav-item {{ request()->routeIs(str_replace('.index','.*',$target)) ? 'active' : '' }}" href="{{ route($target) }}" @if(request()->routeIs(str_replace('.index','.*',$target))) aria-current="page" @endif><x-icon :name="$icon"/><span>{{ $label }}</span>@if(in_array($label,['Chat pesanan','Pembayaran']) && in_array($role,['admin','pelanggan']))@php $badgeKey=$label==='Chat pesanan'?'chat':'payments';$badgeCount=$notificationCounts[$badgeKey]; @endphp<span class="nav-unread" data-notification-badge="{{ $badgeKey }}" aria-label="{{ $badgeCount }} {{ $badgeKey==='chat'?'pesan belum dibaca':'pemberitahuan pembayaran baru' }}" @if($badgeCount===0) hidden @endif>{{ $badgeCount>99?'99+':$badgeCount }}</span>@endif</a>
 @else
 <span class="nav-item planned" aria-disabled="true"><x-icon :name="$icon"/><span>{{ $label }}</span><span class="soon">Nanti</span></span>
 @endif
