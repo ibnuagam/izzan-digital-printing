@@ -1,6 +1,13 @@
 # Konteks proyek Izzan Digital Printing
 
-Terakhir diperbarui: 30 September 2026.
+Terakhir diperbarui: 7 November 2026.
+
+## Penyempurnaan tampilan publik (7 November 2026)
+
+- Permintaan pengguna: halaman awal dan katalog yang lebih profesional, variatif, informatif, dengan animasi ringan dan tema yang selaras dengan aplikasi percetakan.
+- Implementasi lokal: layout storefront terpisah dari dashboard/login; palet hijau tua, warna kertas dan aksen tinta hangat, komposisi hero dari gambar produk lokal, kartu layanan, alur pemesanan, FAQ, navigasi masuk/daftar/ruang kerja dan footer. Katalog publik `/catalog` memakai pencarian serta pagination; harga tetap diberi keterangan acuan, bukan final.
+- CTA layanan menuju formulir pesanan yang tetap dilindungi login. Animasi menggunakan IntersectionObserver dengan fallback tanpa JavaScript dan menghormati prefers-reduced-motion. Tidak menambahkan statistik, testimoni, alamat atau janji layanan yang belum dikonfirmasi.
+- Verifikasi: 67 tes/672 assertion lulus, Blade dikompilasi, HTTP lokal `/` dan `/catalog` berstatus 200, sintaks JS valid. Pemeriksaan visual melalui browser belum dilakukan pada tahap ini. Perubahan belum dipush atau diunggah ke hosting.
 
 ## Tujuan dan sumber awal
 

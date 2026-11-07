@@ -1,0 +1,6 @@
+@extends('layouts.storefront')
+@section('title','Katalog layanan | Izzan Digital Printing')
+@section('content')
+<section class="catalog-intro store-section"><span class="store-eyebrow">KATALOG / IZZAN DIGITAL PRINTING</span><h1>Temukan bentuk<br>untuk <em>ide Anda.</em></h1><div class="catalog-search-row"><p>Dari cetakan kecil sampai pesan yang besar.<br>Pilih layanan, sesuaikan kebutuhan, mulai pesanan.</p><form method="get" class="store-search"><label class="sr-only" for="catalog-search">Cari layanan</label><input id="catalog-search" name="q" value="{{ request('q') }}" maxlength="150" placeholder="Cari spanduk, kartu nama…"><button aria-label="Cari layanan">Cari ↗</button></form></div></section>
+<section class="store-section catalogue-results"><div class="results-meta"><span>{{ $services->total() }} layanan {{ request()->filled('q') ? 'ditemukan' : 'tersedia' }}</span>@if(request()->filled('q'))<a href="{{ route('catalog') }}">Hapus pencarian ×</a>@else<span>Pilih layanan untuk mulai memesan ↗</span>@endif</div><div class="store-products">@include('partials.store-products')</div>@include('partials.pagination',['page'=>$services])<p class="store-price-note">Harga acuan per satuan. Admin akan memeriksa spesifikasi dan mengonfirmasi harga final sebelum pembayaran.</p></section>
+@endsection

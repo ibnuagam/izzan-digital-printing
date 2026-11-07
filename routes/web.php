@@ -10,10 +10,12 @@ use App\Http\Controllers\OrderController;
 use App\Http\Controllers\OrderNotificationController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\RegistrationController;
+use App\Http\Controllers\UserAdminController;
 use App\Services\SidebarNotifications;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', fn () => redirect()->route('login'));
+Route::get('/', [CatalogController::class, 'landing'])->name('home');
+Route::get('/catalog', [CatalogController::class, 'index'])->name('catalog');
 Route::middleware('guest')->group(function () {
     Route::get('/register', [RegistrationController::class, 'create'])->name('register');
     Route::post('/register', [RegistrationController::class, 'store'])->middleware('throttle:5,1')->name('register.store');
@@ -22,6 +24,9 @@ Route::middleware('guest')->group(function () {
 });
 Route::middleware('auth')->group(function () {
     Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
+        Route::get('/users', [UserAdminController::class, 'index'])->name('users.index');
+        Route::get('/users/{user}/edit', [UserAdminController::class, 'edit'])->name('users.edit');
+        Route::put('/users/{user}', [UserAdminController::class, 'update'])->name('users.update');
         foreach (['services', 'materials'] as $type) {
             Route::get('/'.$type, [MasterDataController::class, 'index'])->name($type.'.index');
             Route::get('/'.$type.'/create', [MasterDataController::class, 'create'])->name($type.'.create');

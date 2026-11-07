@@ -1,0 +1,7 @@
+@extends('layouts.app')
+@section('title','Pengguna | Izzan Digital Printing')
+@section('page-title','Pengguna')
+@section('content')
+<div class="page-heading"><div><span class="section-kicker">AKSES SISTEM</span><h1>Pengguna aplikasi</h1><p>Kelola identitas, kontak, dan peran tanpa mengubah riwayat pesanan.</p></div></div>
+<section class="panel"><form class="table-filters" method="get"><input name="q" value="{{ request('q') }}" placeholder="Cari nama atau email…" maxlength="150"><select name="role"><option value="">Semua peran</option>@foreach(['admin','manajer','pelanggan'] as $role)<option value="{{ $role }}" @selected(request('role')===$role)>{{ ucfirst($role) }}</option>@endforeach</select><button class="button primary">Terapkan</button></form><div class="table-scroll"><table><thead><tr><th>Nama</th><th>Email</th><th>Kontak</th><th>Peran</th><th>Terdaftar</th><th>Aksi</th></tr></thead><tbody>@forelse($users as $user)<tr><td><strong>{{ $user->name }}</strong></td><td>{{ $user->email }}</td><td>{{ $user->phone ?: '—' }}</td><td><span class="ready-chip">{{ ucfirst($user->role) }}</span></td><td>{{ $user->created_at?->timezone('Asia/Jakarta')->format('d M Y') }}</td><td><a class="edit-link" href="{{ route('admin.users.edit',$user) }}">Edit</a></td></tr>@empty<tr><td colspan="6">Belum ada pengguna.</td></tr>@endforelse</tbody></table></div>@include('partials.pagination',['page'=>$users])</section>
+@endsection

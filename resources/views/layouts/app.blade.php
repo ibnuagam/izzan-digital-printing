@@ -14,7 +14,7 @@
 $role = auth()->user()->role;
 $notificationCounts=\App\Services\SidebarNotifications::counts(auth()->user());
 $planned = match($role) {
-    'admin' => [['orders','Pesanan'],['print','Layanan'],['box','Bahan'],['box','Stok bahan'],['wallet','Pembayaran'],['chat','Chat pesanan'],['orders','Laporan'],['users','Pengguna'],['chart','Analisis K-Means']],
+    'admin' => [['orders','Pesanan'],['print','Layanan'],['box','Bahan'],['box','Stok bahan'],['wallet','Pembayaran'],['chat','Chat pesanan'],['orders','Laporan'],['chart','Analisis K-Means']],
     'manajer' => [['chart','Analisis K-Means'],['box','Stok bahan'],['orders','Laporan']],
     default => [['print','Katalog layanan'],['orders','Pesanan saya'],['wallet','Pembayaran'],['chat','Chat pesanan']],
 };
@@ -31,6 +31,7 @@ $planned = match($role) {
 <span class="nav-item planned" aria-disabled="true"><x-icon :name="$icon"/><span>{{ $label }}</span><span class="soon">Nanti</span></span>
 @endif
 @endforeach
+@if($role==='admin')<a class="nav-item {{ request()->routeIs('admin.users.*') ? 'active' : '' }}" href="{{ route('admin.users.index') }}"><x-icon name="users"/><span>Pengguna</span></a>@endif
 </nav>
 <div class="sidebar-note"><span class="small-dot"></span><strong>Pengembangan bertahap</strong><p>Menu berikutnya aktif setelah fiturnya selesai dibuat.</p></div>
 <div class="sidebar-user"><span class="avatar">{{ mb_substr(auth()->user()->name,0,1) }}</span><div><strong>{{ auth()->user()->name }}</strong><span>{{ ucfirst($role) }}</span></div></div>
