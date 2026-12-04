@@ -31,18 +31,29 @@ class AnalysisDataset
     {
         $h = fopen($path, 'r');
         try {
-            $header = fgetcsv($h, 0, ',', '"', '');
+            // Mendukung file dari Excel Indonesia: BOM UTF-8, pemisah titik koma, dan desimal koma.
+            if (fread($h, 3) !== "\xEF\xBB\xBF") {
+                rewind($h);
+            }
+            $start = ftell($h);
+            $first = (string) fgets($h);
+            fseek($h, $start);
+            $d = substr_count($first, ';') > substr_count($first, ',') ? ';' : ',';
+            $header = fgetcsv($h, 0, $d, '"', '');
             if ($header !== ['service_code', 'service_name', 'month', 'unit', 'frequency', 'volume']) {
                 throw new InvalidArgumentException('Header CSV tidak sesuai template.');
             }$rows = [];
             $seen = [];
             $names = [];
             $line = 1;
-            while (($r = fgetcsv($h, 0, ',', '"', '')) !== false) {
+            while (($r = fgetcsv($h, 0, $d, '"', '')) !== false) {
                 $line++;
                 if (count($r) !== 6) {
                     throw new InvalidArgumentException("Kolom baris $line tidak lengkap.");
                 }[$code,$name,$month,$u,$freq,$vol] = $r;
+                if ($d === ';') {
+                    $vol = str_replace(',', '.', $vol);
+                }
                 if (! preg_match('/^[A-Za-z0-9_-]{1,60}$/', $code) || mb_strlen($name) < 1 || mb_strlen($name) > 150 || ! preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month) || $u !== $unit || ! preg_match('/^[1-9]\d{0,6}$/', $freq) || ! preg_match('/^\d{1,12}(\.\d{1,4})?$/', $vol) || bccomp($vol, '0', 4) <= 0) {
                     throw new InvalidArgumentException("Nilai/satuan baris $line tidak valid; frekuensi dan volume harus positif.");
                 }

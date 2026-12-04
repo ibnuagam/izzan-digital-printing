@@ -93,6 +93,7 @@ Route::middleware('auth')->group(function () {
         Route::middleware('role:'.$reportRole)->prefix($reportRole.'/reports')->name($reportRole.'.reports.')->group(function () {
             Route::get('/', [OperationalReportController::class, 'index'])->name('index');
             Route::get('/print', [OperationalReportController::class, 'print'])->name('print');
+            Route::get('/dataset', [OperationalReportController::class, 'dataset'])->name('dataset');
         });
     }
     Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');
